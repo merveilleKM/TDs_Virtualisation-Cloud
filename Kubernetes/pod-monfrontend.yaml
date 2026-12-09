@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mon-frontend
+  labels:
+    app: frontend
+    soft: nginx
+spec:
+  containers:
+    - name: mon-frontend
+      image: europe-west1-docker.pkg.dev/polytech-dijon/polytech-dijon/frontend-2026:merveille
+      ports:
+        - name: http
+          containerPort: 80
+          protocol: TCP
