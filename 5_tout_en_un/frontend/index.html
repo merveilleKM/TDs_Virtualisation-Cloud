@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compteur Kubernetes</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 520px; margin: 3rem auto; padding: 1rem; text-align: center; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 1.5rem; margin-top: 1.5rem; }
+    #valeur { font-size: 3rem; font-weight: bold; margin: 1rem 0; }
+    button { font-size: 1rem; padding: 0.6rem 1.2rem; margin: 0.3rem; cursor: pointer; }
+    #status { margin-top: 1rem; color: #555; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <h1>Application Compteur</h1>
+  <p>Routes backend disponibles : <code>/</code>, <code>/cpt</code>, <code>/incr</code>, <code>/decr</code></p>
+
+  <div class="card">
+    <h2>Compteur</h2>
+    <div id="valeur">-</div>
+    <div>
+      <button id="btn-decr">-1</button>
+      <button id="btn-incr">+1</button>
+      <button id="btn-refresh">Rafraîchir</button>
+    </div>
+    <div id="status">Prêt</div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
