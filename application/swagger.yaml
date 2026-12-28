@@ -1,0 +1,341 @@
+openapi: 3.0.3
+info:
+  title: EMIoT — Event Manager IoT API
+  description: >
+    API REST principale du projet EMIoT (module Virtualisation & Cloud Computing).
+    Permet de recevoir des mesures IoT (température, humidité, qualité de l'air),
+    de les publier vers RabbitMQ pour triage/traitement asynchrone, et de consulter
+    les événements historisés ainsi que les anomalies stockées dans MongoDB.
+  version: 1.0.0
+servers:
+  - url: https://emiot-merveille.polytech-dijon.dev
+    description: Cluster Kubernetes (Gateway HTTPRoute)
+  - url: http://localhost:5000
+    description: Environnement local (Docker Compose / dev)
+tags:
+  - name: Health
+    description: État de santé du service et de ses dépendances
+  - name: Events
+    description: Ingestion et consultation des mesures IoT
+  - name: Alerts
+    description: Consultation des valeurs anormales détectées
+  - name: Stats
+    description: Indicateurs agrégés pour le tableau de bord
+
+paths:
+  /api/health:
+    get:
+      tags:
+        - Health
+      summary: Vérifier l'état de l'API, de MongoDB et de RabbitMQ
+      responses:
+        "200":
+          description: Service et dépendances opérationnels
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: Une ou plusieurs dépendances sont indisponibles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /api/events:
+    post:
+      tags:
+        - Events
+      summary: Publier une nouvelle mesure capteur pour triage asynchrone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventInput"
+            example:
+              sensor_id: sensor-001
+              type: temperature
+              value: 24.5
+              unit: celsius
+              timestamp: "2026-12-13T15:30:00Z"
+      responses:
+        "202":
+          description: Événement accepté et publié dans la file RabbitMQ sensor_raw
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: accepted
+                  event:
+                    $ref: "#/components/schemas/RawEvent"
+        "400":
+          description: Requête invalide (champ manquant ou type non supporté)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Erreur lors de la publication vers RabbitMQ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    get:
+      tags:
+        - Events
+      summary: Récupérer l'historique des événements traités
+      parameters:
+        - name: type
+          in: query
+          required: false
+          description: Filtrer par catégorie de capteur
+          schema:
+            type: string
+            enum: [temperature, humidity, air_quality]
+        - name: anomaly
+          in: query
+          required: false
+          description: Filtrer uniquement les anomalies (true) ou valeurs normales (false)
+          schema:
+            type: boolean
+        - name: limit
+          in: query
+          required: false
+          description: Nombre maximal d'éléments retournés (1 à 500)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 50
+      responses:
+        "200":
+          description: Liste des événements triés du plus récent au plus ancien
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                  events:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ProcessedEvent"
+        "400":
+          description: Paramètre de requête invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Erreur de lecture MongoDB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/events/latest:
+    get:
+      tags:
+        - Events
+      summary: Récupérer la dernière mesure enregistrée par catégorie
+      responses:
+        "200":
+          description: Dernier événement pour chaque type de capteur
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  latest:
+                    type: object
+                    properties:
+                      temperature:
+                        nullable: true
+                        allOf:
+                          - $ref: "#/components/schemas/ProcessedEvent"
+                      humidity:
+                        nullable: true
+                        allOf:
+                          - $ref: "#/components/schemas/ProcessedEvent"
+                      air_quality:
+                        nullable: true
+                        allOf:
+                          - $ref: "#/components/schemas/ProcessedEvent"
+        "502":
+          description: Erreur de lecture MongoDB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/alerts:
+    get:
+      tags:
+        - Alerts
+      summary: Récupérer la liste des anomalies détectées
+      parameters:
+        - name: type
+          in: query
+          required: false
+          description: Filtrer les alertes par catégorie de capteur
+          schema:
+            type: string
+            enum: [temperature, humidity, air_quality]
+        - name: limit
+          in: query
+          required: false
+          description: Nombre maximal d'alertes retournées (1 à 500)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 50
+      responses:
+        "200":
+          description: Liste des alertes triées du plus récent au plus ancien
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                  alerts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ProcessedEvent"
+        "400":
+          description: Paramètre de requête invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Erreur de lecture MongoDB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/stats:
+    get:
+      tags:
+        - Stats
+      summary: Récupérer les compteurs globaux d'événements et d'anomalies
+      responses:
+        "200":
+          description: Statistiques agrégées
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsResponse"
+        "502":
+          description: Erreur de lecture MongoDB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    EventInput:
+      type: object
+      required:
+        - sensor_id
+        - type
+        - value
+      properties:
+        sensor_id:
+          type: string
+          example: sensor-001
+        type:
+          type: string
+          enum: [temperature, humidity, air_quality]
+          example: temperature
+        value:
+          type: number
+          format: float
+          example: 24.5
+        unit:
+          type: string
+          description: Unité de mesure (par défaut celsius, percent ou aqi selon le type)
+          example: celsius
+        timestamp:
+          type: string
+          format: date-time
+          description: Horodatage ISO 8601 UTC (généré automatiquement si absent)
+          example: "2026-12-13T15:30:00Z"
+
+    RawEvent:
+      allOf:
+        - $ref: "#/components/schemas/EventInput"
+        - type: object
+          properties:
+            event_id:
+              type: string
+              format: uuid
+              example: 550e8400-e29b-41d4-a716-446655440000
+
+    ProcessedEvent:
+      allOf:
+        - $ref: "#/components/schemas/RawEvent"
+        - type: object
+          properties:
+            processed_at:
+              type: string
+              format: date-time
+            is_anomaly:
+              type: boolean
+              example: false
+            anomaly_reason:
+              type: string
+              nullable: true
+              example: "Temperature too high (39.4 > 35.0)"
+            threshold_min:
+              type: number
+              example: 10.0
+            threshold_max:
+              type: number
+              example: 35.0
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        mongodb:
+          type: string
+          enum: [ok, error]
+        rabbitmq:
+          type: string
+          enum: [ok, error]
+
+    StatsResponse:
+      type: object
+      properties:
+        total_events:
+          type: integer
+        total_alerts:
+          type: integer
+        by_type:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              events:
+                type: integer
+              alerts:
+                type: integer
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
