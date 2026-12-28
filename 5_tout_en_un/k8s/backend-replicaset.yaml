@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: compteur-backend-rs
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: compteur-backend
+  template:
+    metadata:
+      labels:
+        app: compteur-backend
+    spec:
+      containers:
+        - name: backend
+          image: europe-west1-docker.pkg.dev/polytech-dijon/polytech-dijon/compteur-back:merveille
+          ports:
+            - containerPort: 5000
