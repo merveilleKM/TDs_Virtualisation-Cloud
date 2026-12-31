@@ -103,22 +103,26 @@ Endpoints principaux :
 Depuis le dossier `application/` :
 
 ```bash
-# Démarrer toute la stack (build inclus)
+# 1. Créer le fichier d'environnement local (non suivi par Git)
+cp .env.example .env
+# Adapter RABBITMQ_USER, RABBITMQ_PASSWORD, MONGO_USER, MONGO_PASSWORD si besoin
+
+# 2. Démarrer toute la stack (build inclus)
 docker compose up -d --build
 
-# Générer un lot de 10 événements de test
+# 3. Générer un lot de 10 événements de test
 docker compose run --rm event_simulator
 
-# Vérifier les logs
+# 4. Vérifier les logs
 docker compose logs -f
 
-# Arrêter et nettoyer
+# 5. Arrêter et nettoyer
 docker compose down
 ```
 
 - Dashboard : `http://localhost:8080`
 - API : `http://localhost:5000/api/health`
-- Console RabbitMQ : `http://localhost:15672` (`emiot` / `emiot-pass`)
+- Console RabbitMQ : `http://localhost:15672` (identifiants définis dans `application/.env`)
 
 ---
 

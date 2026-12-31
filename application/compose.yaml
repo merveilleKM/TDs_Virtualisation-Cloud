@@ -6,8 +6,8 @@ services:
       - "5672:5672"
       - "15672:15672"
     environment:
-      RABBITMQ_DEFAULT_USER: emiot
-      RABBITMQ_DEFAULT_PASS: emiot-pass
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -22,8 +22,8 @@ services:
     ports:
       - "27017:27017"
     environment:
-      MONGO_INITDB_ROOT_USERNAME: emiot
-      MONGO_INITDB_ROOT_PASSWORD: emiot-pass
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
     volumes:
       - mongodb-data:/data/db
     healthcheck:
@@ -44,12 +44,12 @@ services:
     environment:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
-      RABBITMQ_USER: emiot
-      RABBITMQ_PASSWORD: emiot-pass
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
       RABBITMQ_EXCHANGE: sensors_exchange
       RAW_QUEUE: sensor_raw
       RAW_ROUTING_KEY: sensor.raw
-      MONGO_URI: mongodb://emiot:emiot-pass@mongodb:27017/emiot?authSource=admin
+      MONGO_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/emiot?authSource=admin
       MONGO_DB: emiot
     depends_on:
       rabbitmq:
@@ -67,8 +67,8 @@ services:
     environment:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
-      RABBITMQ_USER: emiot
-      RABBITMQ_PASSWORD: emiot-pass
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
       RABBITMQ_EXCHANGE: sensors_exchange
       RAW_QUEUE: sensor_raw
       RAW_ROUTING_KEY: sensor.raw
@@ -86,12 +86,12 @@ services:
     environment:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
-      RABBITMQ_USER: emiot
-      RABBITMQ_PASSWORD: emiot-pass
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
       RABBITMQ_EXCHANGE: sensors_exchange
       TEMPERATURE_QUEUE: sensor_temperature
       TEMPERATURE_ROUTING_KEY: sensor.temperature
-      MONGO_URI: mongodb://emiot:emiot-pass@mongodb:27017/emiot?authSource=admin
+      MONGO_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/emiot?authSource=admin
       MONGO_DB: emiot
       TEMP_MIN: "10"
       TEMP_MAX: "35"
@@ -111,12 +111,12 @@ services:
     environment:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
-      RABBITMQ_USER: emiot
-      RABBITMQ_PASSWORD: emiot-pass
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
       RABBITMQ_EXCHANGE: sensors_exchange
       HUMIDITY_QUEUE: sensor_humidity
       HUMIDITY_ROUTING_KEY: sensor.humidity
-      MONGO_URI: mongodb://emiot:emiot-pass@mongodb:27017/emiot?authSource=admin
+      MONGO_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/emiot?authSource=admin
       MONGO_DB: emiot
       HUM_MIN: "30"
       HUM_MAX: "70"
@@ -136,12 +136,12 @@ services:
     environment:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
-      RABBITMQ_USER: emiot
-      RABBITMQ_PASSWORD: emiot-pass
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
       RABBITMQ_EXCHANGE: sensors_exchange
       AIR_QUALITY_QUEUE: sensor_air_quality
       AIR_QUALITY_ROUTING_KEY: sensor.air_quality
-      MONGO_URI: mongodb://emiot:emiot-pass@mongodb:27017/emiot?authSource=admin
+      MONGO_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/emiot?authSource=admin
       MONGO_DB: emiot
       AIR_MIN: "0"
       AIR_MAX: "100"

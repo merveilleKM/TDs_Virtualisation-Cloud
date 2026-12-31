@@ -1,0 +1,18 @@
+# Local environment variables (do not commit)
+.env
+**/.env
+!.env.example
+!**/.env.example
+
+# Real Kubernetes secrets (commit only *.example.yaml)
+kubernetes/config/secret.yaml
+
+# Python & virtualenvs
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# OS / IDE noise
+.DS_Store
+Thumbs.db
