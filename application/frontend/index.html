@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EMIoT — Supervision capteurs</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>EMIoT</h1>
+        <span class="sep">/</span>
+        <span class="subtitle">Tableau de bord capteurs</span>
+      </div>
+      <div class="topbar-actions">
+        <span id="status-badge" class="status-pill status-neutral">Connexion…</span>
+        <label class="refresh-toggle">
+          <input type="checkbox" id="auto-refresh" checked />
+          <span>Auto 5s</span>
+        </label>
+        <button id="btn-refresh" class="btn">Actualiser</button>
+        <button id="btn-simulate" class="btn btn-primary">Envoyer un test</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="feedback" class="notice hidden"></div>
+
+    <!-- Dernières valeurs -->
+    <section class="summary-strip">
+      <div class="metric" id="kpi-temperature">
+        <div class="metric-top">
+          <span class="metric-label">Température</span>
+          <span class="tag tag-neutral" id="kpi-temp-badge">—</span>
+        </div>
+        <div class="metric-value" id="kpi-temp-value">-- <small>°C</small></div>
+        <div class="metric-sub" id="kpi-temp-meta">Aucune mesure</div>
+      </div>
+
+      <div class="metric" id="kpi-humidity">
+        <div class="metric-top">
+          <span class="metric-label">Humidité</span>
+          <span class="tag tag-neutral" id="kpi-hum-badge">—</span>
+        </div>
+        <div class="metric-value" id="kpi-hum-value">-- <small>%</small></div>
+        <div class="metric-sub" id="kpi-hum-meta">Aucune mesure</div>
+      </div>
+
+      <div class="metric" id="kpi-air">
+        <div class="metric-top">
+          <span class="metric-label">Qualité de l'air</span>
+          <span class="tag tag-neutral" id="kpi-air-badge">—</span>
+        </div>
+        <div class="metric-value" id="kpi-air-value">-- <small>AQI</small></div>
+        <div class="metric-sub" id="kpi-air-meta">Aucune mesure</div>
+      </div>
+
+      <div class="metric metric-alert">
+        <div class="metric-top">
+          <span class="metric-label">Alertes</span>
+          <span class="tag tag-neutral" id="kpi-total-events">0 mesure</span>
+        </div>
+        <div class="metric-value" id="kpi-alerts-value">0</div>
+        <div class="metric-sub" id="kpi-alerts-meta">Valeurs hors seuils</div>
+      </div>
+    </section>
+
+    <!-- Courbes d'évolution -->
+    <section class="section">
+      <h2 class="section-title">Évolution des mesures</h2>
+      <div class="charts-grid">
+        <div class="box">
+          <div class="box-head">
+            <span>Température (°C)</span>
+            <span class="hint">seuil 10 – 35</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-temperature"></canvas>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">
+            <span>Humidité (%)</span>
+            <span class="hint">seuil 30 – 70</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-humidity"></canvas>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">
+            <span>Qualité de l'air (AQI)</span>
+            <span class="hint">seuil 0 – 100</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-air_quality"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tableaux -->
+    <section class="tables-grid">
+      <div class="box">
+        <div class="box-head box-head-wrap">
+          <span>Historique des mesures</span>
+          <div class="tabs" id="category-tabs">
+            <button class="tab active" data-type="">Toutes</button>
+            <button class="tab" data-type="temperature">Température</button>
+            <button class="tab" data-type="humidity">Humidité</button>
+            <button class="tab" data-type="air_quality">Air</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date (UTC)</th>
+                <th>Capteur</th>
+                <th>Catégorie</th>
+                <th>Valeur</th>
+                <th>État</th>
+              </tr>
+            </thead>
+            <tbody id="events-tbody">
+              <tr><td colspan="5" class="empty">Chargement…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-head">
+          <span>Valeurs anormales</span>
+          <span class="hint" id="alerts-count-badge">0</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date (UTC)</th>
+                <th>Capteur</th>
+                <th>Catégorie</th>
+                <th>Valeur</th>
+                <th>Détail</th>
+              </tr>
+            </thead>
+            <tbody id="alerts-tbody">
+              <tr><td colspan="5" class="empty">Chargement…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    EMIoT — Projet Virtualisation &amp; Cloud Computing
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

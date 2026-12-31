@@ -1,0 +1,190 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: emiot-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: emiot
+      RABBITMQ_DEFAULT_PASS: emiot-pass
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks:
+      - emiot-net
+
+  mongodb:
+    image: mongo:7
+    container_name: emiot-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: emiot
+      MONGO_INITDB_ROOT_PASSWORD: emiot-pass
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks:
+      - emiot-net
+
+  api:
+    build:
+      context: ./api
+    image: emiot-api:local
+    container_name: emiot-api
+    ports:
+      - "5000:5000"
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: emiot
+      RABBITMQ_PASSWORD: emiot-pass
+      RABBITMQ_EXCHANGE: sensors_exchange
+      RAW_QUEUE: sensor_raw
+      RAW_ROUTING_KEY: sensor.raw
+      MONGO_URI: mongodb://emiot:emiot-pass@mongodb:27017/emiot?authSource=admin
+      MONGO_DB: emiot
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    networks:
+      - emiot-net
+
+  triage:
+    build:
+      context: ./triage
+    image: emiot-triage:local
+    container_name: emiot-triage
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: emiot
+      RABBITMQ_PASSWORD: emiot-pass
+      RABBITMQ_EXCHANGE: sensors_exchange
+      RAW_QUEUE: sensor_raw
+      RAW_ROUTING_KEY: sensor.raw
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - emiot-net
+
+  temperature:
+    build:
+      context: ./temperature
+    image: emiot-temperature:local
+    container_name: emiot-temperature
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: emiot
+      RABBITMQ_PASSWORD: emiot-pass
+      RABBITMQ_EXCHANGE: sensors_exchange
+      TEMPERATURE_QUEUE: sensor_temperature
+      TEMPERATURE_ROUTING_KEY: sensor.temperature
+      MONGO_URI: mongodb://emiot:emiot-pass@mongodb:27017/emiot?authSource=admin
+      MONGO_DB: emiot
+      TEMP_MIN: "10"
+      TEMP_MAX: "35"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    networks:
+      - emiot-net
+
+  humidity:
+    build:
+      context: ./humidity
+    image: emiot-humidity:local
+    container_name: emiot-humidity
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: emiot
+      RABBITMQ_PASSWORD: emiot-pass
+      RABBITMQ_EXCHANGE: sensors_exchange
+      HUMIDITY_QUEUE: sensor_humidity
+      HUMIDITY_ROUTING_KEY: sensor.humidity
+      MONGO_URI: mongodb://emiot:emiot-pass@mongodb:27017/emiot?authSource=admin
+      MONGO_DB: emiot
+      HUM_MIN: "30"
+      HUM_MAX: "70"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    networks:
+      - emiot-net
+
+  air_quality:
+    build:
+      context: ./air_quality
+    image: emiot-air-quality:local
+    container_name: emiot-air-quality
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: emiot
+      RABBITMQ_PASSWORD: emiot-pass
+      RABBITMQ_EXCHANGE: sensors_exchange
+      AIR_QUALITY_QUEUE: sensor_air_quality
+      AIR_QUALITY_ROUTING_KEY: sensor.air_quality
+      MONGO_URI: mongodb://emiot:emiot-pass@mongodb:27017/emiot?authSource=admin
+      MONGO_DB: emiot
+      AIR_MIN: "0"
+      AIR_MAX: "100"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    networks:
+      - emiot-net
+
+  frontend:
+    build:
+      context: ./frontend
+    image: emiot-frontend:local
+    container_name: emiot-frontend
+    ports:
+      - "8080:80"
+    environment:
+      API_URL: http://localhost:5000
+    depends_on:
+      - api
+    networks:
+      - emiot-net
+
+  event_simulator:
+    build:
+      context: ./event_simulator
+    image: emiot-event-simulator:local
+    container_name: emiot-event-simulator
+    profiles:
+      - simulate
+    environment:
+      API_URL: http://api:5000
+      EVENTS_PER_RUN: "10"
+      ANOMALY_PROBABILITY: "0.25"
+    depends_on:
+      - api
+    networks:
+      - emiot-net
+
+volumes:
+  mongodb-data: {}
+
+networks:
+  emiot-net: {}
